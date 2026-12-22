@@ -304,7 +304,7 @@ display:
 #    Paired items (e.g. Telegram token and chat_id) must have matching counts
 # ===============================================================
 notification:
-  enabled: true                       # Enable notifications (true=on, false=off) — master switch
+  enabled: false                      # Enable notifications (true=on, false=off) — master switch
                                       # Still the master switch once schedule is on: false=never push, true=controlled by schedule
 
   # Push channel configuration
@@ -456,7 +456,7 @@ ai:
 # 9. AI Analysis (model config is in the ai section above)
 # ===============================================================
 ai_analysis:
-  enabled: true                     # Enable AI analysis (true=on, false=off) — master switch
+  enabled: false                    # Enable AI analysis (true=on, false=off) — master switch
                                     # Still the master switch once schedule is on: false=never analyze, true=controlled by schedule
 
   language: "English"               # Analysis report language (e.g. "English", "Chinese", "Korean")
@@ -487,7 +487,7 @@ ai_analysis:
 # Translates push titles; does not cover AI analysis content
 # ===============================================================
 ai_translation:
-  enabled: true                     # Enable translation (true=on, false=off)
+  enabled: false                    # Enable translation (true=on, false=off)
   language: "English"               # Target language (e.g. "English", "Chinese", "Korean")
   prompt_file: "ai_translation_prompt.txt"   # Prompt file (relative to the config directory)
 
