@@ -4238,10 +4238,11 @@ def render_html_content(
         return rss_html
 
     # 生成独立展示区内容
-    def render_standalone_html(data: Optional[Dict]) -> str:
+    def render_standalone_html(data: Optional[Dict], title: str) -> str:
         """渲染独立展示区 HTML（复用热点词汇统计区样式）
 
         Args:
+            title: 当前榜单分区标题
             data: 独立展示数据，格式：
                 {
                     "platforms": [
@@ -4313,7 +4314,7 @@ def render_html_content(
                     <div class="standalone-section-header">
                         <div class="section-heading-left">
                             <!--EMAIL_STRIP_START--><span class="section-icon-badge badge-standalone">{_UI_ICONS["standalone"]}</span><!--EMAIL_STRIP_END-->
-                            <div class="standalone-section-title">独立展示区</div>
+                            <div class="standalone-section-title">{html_escape(title)}</div>
                         </div>
                         <div class="standalone-section-count">{total_count} 条</div>
                     </div>"""
@@ -4665,7 +4666,27 @@ def render_html_content(
     search_new_html = render_search_stats_html(search_new_items, "联网搜索新增", enable_tabs=False) if search_new_items else ""
 
     # 生成独立展示区 HTML
-    standalone_html = render_standalone_html(standalone_data)
+    standalone_html = ""
+    if standalone_data:
+        # 按平台 ID 分区，保留各分区内的配置顺序，未分类的平台沿用默认展示。
+        finance_ids = {"cls-hot", "wallstreetcn-hot"}
+        news_ids = {"thepaper", "ifeng", "tieba"}
+        platforms = standalone_data.get("platforms", [])
+        domestic = [p for p in platforms if p.get("id") not in finance_ids | news_ids]
+        finance = [p for p in platforms if p.get("id") in finance_ids]
+        news = [p for p in platforms if p.get("id") in news_ids]
+        # 多个榜单共用一个导航入口，原有单区配置和独立 RSS 仍可正常展示。
+        if finance or news:
+            sections = [
+                render_standalone_html({"platforms": domestic}, "国内热搜榜"),
+                render_standalone_html({"platforms": finance}, "财经热榜"),
+                render_standalone_html({"platforms": news}, "综合新闻"),
+                render_standalone_html({"rss_feeds": standalone_data.get("rss_feeds", [])}, "独立订阅"),
+            ]
+            if any(sections):
+                standalone_html = '<div class="standalone-regions">' + "".join(sections) + '</div>'
+        else:
+            standalone_html = render_standalone_html(standalone_data, "独立展示区")
 
     # 生成 AI 分析 HTML
     ai_html = render_ai_analysis_html_rich(ai_analysis) if ai_analysis else ""
@@ -5599,49 +5620,38 @@ def render_html_content(
                 });
             }
 
-            // 独立展示区 Tab 切换
+            // 每个榜单仅切换自己分区下的平台，避免同序号标签相互影响。
             function initStandaloneTabs() {
-                var tabBar = document.querySelector('.standalone-tab-bar');
-                if (!tabBar) return;
-                var groups = document.querySelectorAll('.standalone-group[data-standalone-tab]');
-                var btns = tabBar.querySelectorAll('.tab-btn[data-standalone-tab]');
-                initTabScroll(tabBar);
-
-                function activateStandaloneTab(val) {
-                    btns.forEach(function(b) {
-                        var bVal = b.getAttribute('data-standalone-tab');
-                        b.classList.toggle('active', bVal === String(val));
-                    });
-                    groups.forEach(function(g) {
-                        var gVal = g.getAttribute('data-standalone-tab');
-                        g.style.display = (val === 'all' || gVal === String(val)) ? '' : 'none';
-                    });
-                }
-
-                btns.forEach(function(btn) {
-                    btn.addEventListener('click', function() {
-                        activateStandaloneTab(btn.getAttribute('data-standalone-tab'));
+                document.querySelectorAll('.standalone-tab-bar').forEach(function(tabBar) {
+                    var groups = tabBar.closest('.standalone-section').querySelectorAll('.standalone-group');
+                    var btns = tabBar.querySelectorAll('[data-standalone-tab]');
+                    initTabScroll(tabBar);
+                    btns.forEach(function(btn) {
+                        btn.addEventListener('click', function() {
+                            var value = btn.dataset.standaloneTab;
+                            btns.forEach(function(b) { b.classList.toggle('active', b === btn); });
+                            groups.forEach(function(group) {
+                                group.style.display = (value === 'all' || group.dataset.standaloneTab === value) ? '' : 'none';
+                            });
+                        });
                     });
                 });
-
-                // 初始状态
                 initStandaloneTabVisibility();
             }
 
+            // 窄屏展开所有平台，回到宽屏后分别恢复各榜单的选中项。
             function initStandaloneTabVisibility() {
-                var tabBar = document.querySelector('.standalone-tab-bar');
-                if (!tabBar) return;
-                var groups = document.querySelectorAll('.standalone-group[data-standalone-tab]');
                 var isWide = document.body.classList.contains('wide-mode');
-                if (!isWide || groups.length <= 1) {
-                    tabBar.classList.add('tab-hidden');
-                    groups.forEach(function(g) { g.style.display = ''; });
-                } else {
-                    tabBar.classList.remove('tab-hidden');
-                    var activeBtn = tabBar.querySelector('.tab-btn.active');
-                    if (activeBtn) activeBtn.click();
-                    else { var first = tabBar.querySelector('.tab-btn'); if (first) first.click(); }
-                }
+                document.querySelectorAll('.standalone-tab-bar').forEach(function(tabBar) {
+                    tabBar.classList.toggle('tab-hidden', !isWide);
+                    if (isWide) {
+                        tabBar.querySelector('.tab-btn.active').click();
+                    } else {
+                        tabBar.closest('.standalone-section').querySelectorAll('.standalone-group').forEach(function(group) {
+                            group.style.display = '';
+                        });
+                    }
+                });
             }
 
             // 顶部区域分段滑块导航栏 + Header 数据源点击联动
@@ -6499,8 +6509,7 @@ def render_html_content(
                 }
 
                 // 独立展示区（热榜平台 + RSS）
-                var standaloneSection = document.querySelector('.standalone-section');
-                if (standaloneSection) {
+                document.querySelectorAll('.standalone-section').forEach(function(standaloneSection) {
                     var standaloneTitle = standaloneSection.querySelector('.standalone-section-title');
                     lines.push('## ' + (standaloneTitle ? standaloneTitle.textContent.trim() : '独立展示区'));
                     lines.push('');
@@ -6519,7 +6528,7 @@ def render_html_content(
                         });
                         lines.push('');
                     });
-                }
+                });
 
                 // 错误区
                 var errorSection = document.querySelector('.error-section');
@@ -6587,6 +6596,27 @@ def render_html_content(
                 initStandaloneTabs();
                 initSearchTabs();
                 initRankTimelinePopover();
+
+                // 在线报告每五分钟只检查响应头，离线文件不发请求。
+                if (location.protocol.startsWith('http')) {
+                    var reportTime = Date.parse(document.lastModified);
+                    // 页面隐藏或正在搜索时暂缓刷新，网络异常时保留当前报告。
+                    async function checkReportUpdate() {
+                        var input = document.querySelector('.search-input');
+                        if (document.hidden || input?.value || input === document.activeElement) return;
+                        try {
+                            var response = await fetch(location.href, { method: 'HEAD', cache: 'no-cache' });
+                            var updated = Date.parse(response.headers.get('Last-Modified'));
+                            if (response.ok && updated > reportTime && !document.hidden && !input?.value) {
+                                location.reload();
+                            }
+                        } catch (error) {
+                            // 下次定时检查时重试。
+                        }
+                    }
+                    setInterval(checkReportUpdate, 300000);
+                    document.addEventListener('visibilitychange', checkReportUpdate);
+                }
 
                 // 键盘快捷键
                 document.addEventListener('keydown', function(e) {

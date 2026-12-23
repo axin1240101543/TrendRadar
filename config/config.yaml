@@ -141,6 +141,26 @@ rss:
       name: "雅虎财经"
       url: "https://finance.yahoo.com/news/rssindex"
 
+    # 科技资讯沿用全局的一天时限
+    - id: "ithome"
+      name: "IT之家"
+      url: "https://www.ithome.com/rss/"
+
+    - id: "sspai"
+      name: "少数派"
+      url: "https://sspai.com/feed"
+
+    # 技术博客更新较慢，保留近一周的文章
+    - id: "github-blog"
+      name: "GitHub Blog"
+      url: "https://github.blog/feed/"
+      max_age_days: 7
+
+    - id: "spring-blog"
+      name: "Spring Blog"
+      url: "https://spring.io/blog.atom"
+      max_age_days: 7
+
     # 自定义源示例
     # - id: "custom-feed"
     #   name: "自定义源"
@@ -292,7 +312,8 @@ display:
   # 独立展示区：将指定平台/RSS 完整展示，不受关键词过滤
   # 推送展示由 regions.standalone 控制，AI 分析由 ai_analysis.include_standalone 控制
   standalone:
-    platforms: ["baidu", "weibo", "douyin", "zhihu", "toutiao", "bilibili-hot-search"]  # 按标签顺序展示国内热榜
+    platforms: ["baidu", "weibo", "douyin", "zhihu", "toutiao", "bilibili-hot-search",
+                "cls-hot", "wallstreetcn-hot", "thepaper", "ifeng", "tieba"]  # 国内、财经、综合新闻榜单
     rss_feeds: []                                # RSS 源 ID 列表（如 ["hacker-news"]）
     max_items: 30                                # 每个源最多展示条数（0=不限制）
 
