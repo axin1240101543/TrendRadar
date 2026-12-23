@@ -271,12 +271,12 @@ display:
   # 调整顺序：剪切粘贴整行即可
   # 要显示某个区域，需同时：1. 在此列表中  2. 下方 regions 对应开关为 true
   region_order:
-    - new_items                           # 1️⃣ 新增热点区域
+    - standalone                          # 1️⃣ 独立展示区
     - hotlist                             # 2️⃣ 热榜区域（关键词匹配 / AI 智能筛选）
-    - rss                                 # 3️⃣ RSS 订阅区域
-    - web_search                          # 4️⃣ 联网搜索区域（按提示词主动搜全网）
-    - standalone                          # 5️⃣ 独立展示区
-    - ai_analysis                         # 6️⃣ AI 分析区域
+    - web_search                          # 3️⃣ 联网搜索区域（按提示词主动搜全网）
+    - ai_analysis                         # 4️⃣ AI 分析区域
+    - new_items                           # 5️⃣ 新增热点区域
+    - rss                                 # 6️⃣ RSS 订阅区域
 
   # 推送区域开关（需配合上方 region_order 使用）
   regions:
@@ -286,15 +286,15 @@ display:
 
     rss: true                         # RSS 订阅区域（true=显示并分析, false=隐藏并跳过分析）
     web_search: true                  # 联网搜索区域（true=显示, false=隐藏）
-    standalone: false                 # 独立展示区：完整热榜/RSS，不受关键词过滤（true=显示, false=隐藏）
+    standalone: true                  # 独立展示区：完整热榜/RSS，不受关键词过滤（true=显示, false=隐藏）
     ai_analysis: true                 # AI 分析区域（true=显示, false=隐藏）
 
   # 独立展示区：将指定平台/RSS 完整展示，不受关键词过滤
   # 推送展示由 regions.standalone 控制，AI 分析由 ai_analysis.include_standalone 控制
   standalone:
-    platforms: ["zhihu", "wallstreetcn-hot"]     # 热榜平台 ID 列表（如 ["zhihu", "weibo"]）
+    platforms: ["baidu", "weibo", "douyin", "zhihu", "toutiao", "bilibili-hot-search"]  # 按标签顺序展示国内热榜
     rss_feeds: []                                # RSS 源 ID 列表（如 ["hacker-news"]）
-    max_items: 20                                # 每个源最多展示条数（0=不限制）
+    max_items: 30                                # 每个源最多展示条数（0=不限制）
 
 
 # ===============================================================
