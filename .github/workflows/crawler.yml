@@ -3,14 +3,10 @@ name: Get Hot News
 on:
   schedule:
     # 定时抓取持续运行，无需每周手动签到。
-    # 📝 修改运行时间：只改第一个数字（0-59），表示每小时第几分钟运行
-    # 📝 Change time: Only modify the first number (0-59) = minute of each hour
-    #
-    # 示例 / Examples:
-    #   "15 * * * *"     → 每小时第15分钟 / minute 15 every hour
-    #   "30 0-14 * * *"  → 北京时间 8:00-22:00 每小时第30分钟 / Beijing 8am-10pm
-    #
-    - cron: "*/30 * * * *"
+    # GitHub Actions 默认使用 UTC，北京时间 07:00 至 23:50 每 10 分钟抓取一次。
+    - cron: "*/10 0-15,23 * * *"
+    # 北京时间 00:00 至 06:00 每小时整点抓取一次。
+    - cron: "0 16-22 * * *"
 
   workflow_dispatch:
 
