@@ -5405,9 +5405,10 @@ def render_html_content(
                     }
                 });
 
+                // 恢复链接中的标签时不滚动页面，手动切换仍保持原有定位。
                 var hash = window.location.hash;
-                if (hash === '#all') { activateTab('all'); }
-                else if (hash.indexOf('#tab-') === 0) { activateTab(parseInt(hash.replace('#tab-', ''))); }
+                if (hash === '#all') { activateTab('all', false); }
+                else if (hash.indexOf('#tab-') === 0) { activateTab(parseInt(hash.replace('#tab-', '')), false); }
                 else { activateTab(0, false); }
             }
 
@@ -6562,7 +6563,7 @@ def render_html_content(
             }
 
             document.addEventListener('DOMContentLoaded', function() {
-                window.scrollTo(0, 0);
+                // 刷新时由浏览器恢复阅读位置，不强制返回顶部。
 
                 // 自动检测宽屏模式
                 var savedMode = null;
