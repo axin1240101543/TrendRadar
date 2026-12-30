@@ -3252,6 +3252,49 @@
             body.dark-mode .reading-progress {
                 background: linear-gradient(90deg, #8ab4f8, #c58af9);
             }
+            /* 手机端收紧页头，保留两列统计，给首屏新闻留出空间。 */
+            @media (max-width: 768px) {
+                body { padding: 0; }
+                .container { border-radius: 0; }
+                .header { padding: 14px 12px 12px; }
+                .header-title { margin: 0 0 12px; text-align: left; font-size: 19px; line-height: 40px; }
+                .header-watermark, .toggle-wide-btn, .search-kbd { display: none; }
+                .save-buttons { position: absolute; top: 14px; right: 12px; width: auto; gap: 6px; z-index: 40; }
+                .save-btn-group { flex: none; }
+                .save-btn, .save-dropdown-trigger, .toggle-dark-btn { min-width: 38px; min-height: 40px; padding: 0 9px; width: auto; }
+                .save-btn-group:focus-within .save-dropdown-menu { opacity: 1; visibility: visible; transform: none; }
+                .header-info, body.wide-mode .header-info { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+                .info-item { padding: 4px 0; }
+                .info-label { margin-bottom: 0; }
+                .info-value { font-size: 14px; }
+                .content, body.wide-mode .content { padding: 14px 12px; }
+                .search-clear-btn { width: 34px; height: 34px; right: 5px; }
+                .search-input { font-size: 16px; min-height: 44px; }
+                .section-nav-bar { padding-bottom: 0; margin-bottom: 12px; border: 0; }
+                .section-nav-track { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 2px; scrollbar-width: none; }
+                .section-nav-btn { flex: 1 0 auto; justify-content: center; padding: 0 6px; min-height: 40px; font-size: 13px; }
+                .section-nav-btn svg, .section-nav-btn .nav-pill-count { display: none; }
+
+                /* 平台标签可横滑，榜单单列展示，长标题自动换行。 */
+                .standalone-section, .rss-section { margin-top: 16px; padding-top: 8px; }
+                .standalone-section-header, .standalone-header { margin-bottom: 8px; }
+                .standalone-tab-bar.tab-hidden { display: none; }
+                .standalone-tab-bar:not(.tab-hidden) { display: flex; margin-bottom: 10px; padding: 4px 0 8px; }
+                .standalone-section > .tab-arrow, .standalone-section > .tab-scroll-indicator { display: none; }
+                .tab-btn { min-height: 40px; padding: 8px 12px; }
+                body.wide-mode .standalone-section .standalone-groups-grid { grid-template-columns: minmax(0, 1fr); }
+                .standalone-group, .rss-item { padding: 12px; }
+                .news-content, .standalone-group .news-content { min-width: 0; padding-right: 0; }
+                .news-title, .rss-title, .rss-summary { overflow-wrap: anywhere; }
+                .news-title { font-size: 15px; line-height: 1.55; }
+                .fab-bar { right: 8px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+                .fab-help-wrap, .fab-divider, .fab-bar:not(.scrolled) { display: none; }
+            }
+            /* 空间足够时让标签和值并排，减少首屏滚动。 */
+            @media (min-width: 360px) and (max-width: 768px) {
+                .header-info .info-item { display: flex; align-items: center; justify-content: space-between; padding: 7px 4px; gap: 3px; }
+                .header-info { column-gap: 16px; }
+            }
             /*EMAIL_STRIP_CSS_END*/
         </style>
     </head>
@@ -7661,6 +7704,8 @@
                             var combined = (title + ' ' + snippet).toLowerCase();
                             item.style.display = (!query || combined.indexOf(query) !== -1) ? '' : 'none';
                         });
+                        // 过滤完成后更新手机榜单，防止命中内容被其他标签遮住。
+                        if (mobileLayout.matches) initStandaloneTabVisibility();
                     }, 160);
                 };
             })();
@@ -7828,6 +7873,9 @@
                 });
             }
 
+            // 手机端使用独立的平台标签，桌面窄屏仍保留原有的展开模式。
+            var mobileLayout = window.matchMedia('(max-width: 768px)');
+
             // 每个榜单仅切换自己分区下的平台，避免同序号标签相互影响。
             function initStandaloneTabs() {
                 document.querySelectorAll('.standalone-tab-bar').forEach(function(tabBar) {
@@ -7847,12 +7895,20 @@
                 initStandaloneTabVisibility();
             }
 
-            // 窄屏展开所有平台，回到宽屏后分别恢复各榜单的选中项。
+            // 手机搜索时展开所有匹配平台，清空后恢复之前选中的平台。
             function initStandaloneTabVisibility() {
-                var isWide = document.body.classList.contains('wide-mode');
+                var searching = mobileLayout.matches && document.querySelector('.search-input')?.value;
+                var showTabs = mobileLayout.matches || document.body.classList.contains('wide-mode');
                 document.querySelectorAll('.standalone-tab-bar').forEach(function(tabBar) {
-                    tabBar.classList.toggle('tab-hidden', !isWide);
-                    if (isWide) {
+                    tabBar.classList.toggle('tab-hidden', !showTabs || !!searching);
+                    if (searching) {
+                        tabBar.closest('.standalone-section').querySelectorAll('.standalone-group').forEach(function(group) {
+                            var matched = Array.from(group.querySelectorAll('.news-item, .rss-item')).some(function(item) {
+                                return item.style.display !== 'none';
+                            });
+                            group.style.display = matched ? '' : 'none';
+                        });
+                    } else if (showTabs) {
                         tabBar.querySelector('.tab-btn.active').click();
                     } else {
                         tabBar.closest('.standalone-section').querySelectorAll('.standalone-group').forEach(function(group) {
@@ -8802,6 +8858,8 @@
                 initBackToTop();
                 initCollapse();
                 initStandaloneTabs();
+                // 横竖屏切换跨过手机断点时同步标签与内容。
+                mobileLayout.addEventListener('change', initStandaloneTabVisibility);
                 initSearchTabs();
                 initRankTimelinePopover();
 
